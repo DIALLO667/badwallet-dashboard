@@ -1,0 +1,102 @@
+<div class="bills">
+  <h1 class="page-title">Paiement de factures</h1>
+
+  @if (!store.phone()) {
+    <div class="card no-wallet">
+      <p>Aucun portefeuille sélectionné.</p>
+      <a routerLink="/dashboard" class="btn btn-primary">Aller au tableau de bord</a>
+    </div>
+  } @else {
+
+    <!-- Search form -->
+    <div class="card">
+      <h2>Rechercher une facture</h2>
+      <form [formGroup]="searchForm" (ngSubmit)="searchFacture()" class="form-inline">
+        <div class="form-group">
+          <label for="code">Code facture</label>
+          <input
+            id="code"
+            formControlName="code"
+            type="text"
+            class="form-control"
+            placeholder="SENELEC-2025-001"
+            style="text-transform: uppercase"
+          />
+          @if (searchForm.get('code')?.invalid && searchForm.get('code')?.touched) {
+            <span class="form-error">Code requis</span>
+          }
+        </div>
+        <button type="submit" class="btn btn-primary" [disabled]="searchForm.invalid || loading()">
+          Rechercher
+        </button>
+      </form>
+    </div>
+
+    <app-loader [visible]="loading()" label="Recherche de la facture…" />
+
+    <!-- Facture card -->
+    @if (facture() && !loading()) {
+      <div class="card facture-card">
+        @if (paid()) {
+          <div class="paid-banner">
+            <span class="paid-icon">✓</span>
+            Facture payée avec succès
+          </div>
+        }
+
+        <div class="facture-header">
+          <div>
+            <h3>{{ facture()!.label }}</h3>
+            <span class="facture-code">{{ facture()!.code }}</span>
+          </div>
+          <div class="facture-badge" [class.facture-badge--paid]="facture()!.isPaid || paid()">
+            {{ (facture()!.isPaid || paid()) ? 'Payée' : 'En attente' }}
+          </div>
+        </div>
+
+        <div class="facture-grid">
+          <div class="facture-item">
+            <span class="facture-item__label">Période</span>
+            <span class="facture-item__value">{{ facture()!.period }}</span>
+          </div>
+          @if (facture()!.dueDate) {
+            <div class="facture-item">
+              <span class="facture-item__label">Échéance</span>
+              <span class="facture-item__value">{{ facture()!.dueDate }}</span>
+            </div>
+          }
+          <div class="facture-item">
+            <span class="facture-item__label">Solde actuel</span>
+            <span class="facture-item__value accent">{{ store.balance() | xof }}</span>
+          </div>
+          <div class="facture-item facture-item--amount">
+            <span class="facture-item__label">Montant à payer</span>
+            <span class="facture-item__value">{{ facture()!.amount | xof }}</span>
+          </div>
+        </div>
+
+        @if (!facture()!.isPaid && !paid()) {
+          <div class="facture-actions">
+            <button
+              class="btn btn-primary"
+              [disabled]="paying() || store.balance() < facture()!.amount"
+              (click)="payFacture()"
+            >
+              @if (paying()) { Paiement en cours… } @else { Payer {{ facture()!.amount | xof }} }
+            </button>
+            @if (store.balance() < facture()!.amount) {
+              <span class="form-error">Solde insuffisant</span>
+            }
+            <button class="btn btn-ghost" (click)="reset()">Annuler</button>
+          </div>
+        } @else {
+          <button class="btn btn-ghost" (click)="reset()" style="margin-top: 1rem">
+            Nouvelle recherche
+          </button>
+        }
+      </div>
+    }
+  }
+
+  <app-loader [visible]="paying()" [overlay]="true" label="Paiement en cours…" />
+</div>

@@ -1,0 +1,178 @@
+<div class="wallets-admin">
+  <div class="page-header">
+    <h1 class="page-title">Gestion des portefeuilles</h1>
+    <button class="btn btn-primary" (click)="openCreate()">
+      {{ actionMode() === 'create' ? '✕ Annuler' : '+ Nouveau wallet' }}
+    </button>
+  </div>
+
+  <!-- Create form -->
+  @if (actionMode() === 'create') {
+    <div class="card create-card">
+      <h2>Créer un portefeuille</h2>
+      <form [formGroup]="createForm" (ngSubmit)="createWallet()">
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Téléphone (9 chiffres)</label>
+            <input formControlName="phone" type="tel" class="form-control" placeholder="771234567" maxlength="9" />
+            @if (createForm.get('phone')?.invalid && createForm.get('phone')?.touched) {
+              <span class="form-error">9 chiffres requis</span>
+            }
+          </div>
+          <div class="form-group">
+            <label>Propriétaire</label>
+            <input formControlName="owner" type="text" class="form-control" placeholder="Nom Prénom" />
+            @if (createForm.get('owner')?.invalid && createForm.get('owner')?.touched) {
+              <span class="form-error">Champ requis</span>
+            }
+          </div>
+          <div class="form-group">
+            <label>Solde initial (XOF)</label>
+            <input formControlName="initialBalance" type="number" class="form-control" placeholder="0" min="0" />
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="createForm.invalid || actionLoading()">
+            @if (actionLoading()) { Création… } @else { Créer }
+          </button>
+          <button type="button" class="btn btn-ghost" (click)="closeAction()">Annuler</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Search -->
+  <div class="card search-bar">
+    <form [formGroup]="searchForm" (ngSubmit)="search()" class="form-inline">
+      <div class="form-group">
+        <label for="searchPhone">Rechercher par téléphone</label>
+        <input id="searchPhone" formControlName="phone" type="tel" class="form-control" placeholder="771234567" />
+      </div>
+      <button type="submit" class="btn btn-secondary">Rechercher</button>
+      <button type="button" class="btn btn-ghost" (click)="clearSearch()">Réinitialiser</button>
+    </form>
+    <span class="total-count">{{ total() }} portefeuille(s)</span>
+  </div>
+
+  <app-loader [visible]="loading()" label="Chargement des wallets…" />
+
+  @if (!loading()) {
+    @if (wallets().length === 0) {
+      <div class="empty-state">
+        <span class="empty-state__icon">👛</span>
+        <p class="empty-state__title">Aucun portefeuille</p>
+        <p class="empty-state__desc">Créez le premier portefeuille en cliquant sur « Nouveau wallet ».</p>
+      </div>
+    } @else {
+      <div class="card" style="padding: 0; overflow: hidden">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Téléphone</th>
+                <th>Propriétaire</th>
+                <th style="text-align: right">Solde</th>
+                <th>Créé le</th>
+                <th style="text-align: center">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (wallet of wallets(); track wallet.id) {
+                <tr [class.row-selected]="selectedWallet()?.id === wallet.id">
+                  <td class="td-phone">{{ wallet.phone | phone }}</td>
+                  <td>{{ wallet.owner }}</td>
+                  <td class="td-balance" style="text-align: right">{{ wallet.balance | xof }}</td>
+                  <td class="td-date">{{ wallet.createdAt | date:'dd/MM/yyyy' }}</td>
+                  <td style="text-align: center">
+                    <div class="action-btns">
+                      <button
+                        class="btn btn-sm btn-secondary"
+                        (click)="openAction(wallet, 'deposit')"
+                        [class.active]="selectedWallet()?.id === wallet.id && actionMode() === 'deposit'"
+                      >
+                        Dépôt
+                      </button>
+                      <button
+                        class="btn btn-sm btn-danger"
+                        (click)="openAction(wallet, 'withdraw')"
+                        [class.active]="selectedWallet()?.id === wallet.id && actionMode() === 'withdraw'"
+                      >
+                        Retrait
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Inline action row -->
+                @if (selectedWallet()?.id === wallet.id && (actionMode() === 'deposit' || actionMode() === 'withdraw')) {
+                  <tr class="action-row">
+                    <td colspan="5">
+                      <div class="action-panel">
+                        @if (actionMode() === 'deposit') {
+                          <h4>Dépôt sur {{ wallet.phone | phone }}</h4>
+                          <form [formGroup]="depositForm" (ngSubmit)="deposit()" class="form-inline">
+                            <div class="form-group">
+                              <label>Montant (XOF)</label>
+                              <input formControlName="amount" type="number" class="form-control" placeholder="10000" min="1" />
+                            </div>
+                            <button type="submit" class="btn btn-secondary" [disabled]="depositForm.invalid || actionLoading()">
+                              @if (actionLoading()) { … } @else { Confirmer dépôt }
+                            </button>
+                            <button type="button" class="btn btn-ghost" (click)="closeAction()">Annuler</button>
+                          </form>
+                        }
+
+                        @if (actionMode() === 'withdraw') {
+                          <h4>Retrait depuis {{ wallet.phone | phone }}</h4>
+                          <form [formGroup]="withdrawForm" (ngSubmit)="withdraw()" class="form-inline">
+                            <div class="form-group">
+                              <label>Montant (XOF)</label>
+                              <input formControlName="amount" type="number" class="form-control" placeholder="5000" min="1" />
+                            </div>
+                            <button type="submit" class="btn btn-danger" [disabled]="withdrawForm.invalid || actionLoading()">
+                              @if (actionLoading()) { … } @else { Confirmer retrait }
+                            </button>
+                            <button type="button" class="btn btn-ghost" (click)="closeAction()">Annuler</button>
+                          </form>
+
+                          @if ((withdrawForm.get('amount')?.value ?? 0) > 0) {
+                            <div class="fee-mini">
+                              <span>Frais (1%, max 5 000 XOF)&nbsp;: <strong>{{ withdrawFee() | xof }}</strong></span>
+                              <span>Total débité&nbsp;: <strong class="accent">{{ withdrawTotal() | xof }}</strong></span>
+                            </div>
+                          }
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (totalPages() > 1) {
+          <div class="pagination">
+            <button class="pagination__btn" (click)="goToPage(page() - 1)" [disabled]="page() === 0">‹</button>
+            @for (p of pages(); track p) {
+              <button
+                class="pagination__btn"
+                [class.pagination__btn--active]="p === page()"
+                (click)="goToPage(p)"
+              >
+                {{ p + 1 }}
+              </button>
+            }
+            <button class="pagination__btn" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages() - 1">›</button>
+            <span class="pagination__info">
+              Page {{ page() + 1 }} / {{ totalPages() }} — {{ total() }} résultat(s)
+            </span>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <app-loader [visible]="actionLoading()" [overlay]="true" />
+</div>

@@ -1,0 +1,67 @@
+<div class="dashboard">
+  <h1 class="page-title">Tableau de bord</h1>
+
+  <!-- Phone selector -->
+  <div class="card">
+    <h2>Mon portefeuille</h2>
+    <form [formGroup]="phoneForm" (ngSubmit)="loadWallet()" class="form-inline">
+      <div class="form-group">
+        <label for="phone">Numéro de téléphone (9 chiffres)</label>
+        <input
+          id="phone"
+          formControlName="phone"
+          type="tel"
+          class="form-control"
+          placeholder="771234567"
+          maxlength="9"
+        />
+        @if (phoneForm.get('phone')?.invalid && phoneForm.get('phone')?.touched) {
+          <span class="form-error">9 chiffres requis (ex: 771234567)</span>
+        }
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="phoneForm.invalid || loading()">
+        Charger
+      </button>
+      @if (store.phone()) {
+        <button type="button" class="btn btn-ghost" (click)="clearWallet()">
+          Changer
+        </button>
+      }
+    </form>
+  </div>
+
+  <app-loader [visible]="loading()" label="Chargement du solde…" />
+
+  <!-- Balance hero -->
+  @if (store.phone() && !loading()) {
+    <div class="balance-hero">
+      <div class="balance-hero__phone">{{ store.phone() | phone }}</div>
+      <div class="balance-hero__label">Solde disponible</div>
+      <div class="balance-hero__amount">{{ store.balance() | xof }}</div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="quick-grid">
+      <a routerLink="/transfer" class="quick-card">
+        <span class="quick-card__icon">↗</span>
+        <span class="quick-card__label">Transférer</span>
+        <span class="quick-card__desc">Envoyer de l'argent</span>
+      </a>
+      <a routerLink="/bills" class="quick-card">
+        <span class="quick-card__icon">🧾</span>
+        <span class="quick-card__label">Payer facture</span>
+        <span class="quick-card__desc">Eau, électricité…</span>
+      </a>
+      <a routerLink="/transactions" class="quick-card">
+        <span class="quick-card__icon">📋</span>
+        <span class="quick-card__label">Historique</span>
+        <span class="quick-card__desc">Mes transactions</span>
+      </a>
+      <a routerLink="/admin/wallets" class="quick-card quick-card--admin">
+        <span class="quick-card__icon">⚙</span>
+        <span class="quick-card__label">Admin</span>
+        <span class="quick-card__desc">Gérer les wallets</span>
+      </a>
+    </div>
+  }
+</div>

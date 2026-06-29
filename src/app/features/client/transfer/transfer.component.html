@@ -1,0 +1,85 @@
+<div class="transfer">
+  <h1 class="page-title">Transfert d'argent</h1>
+
+  @if (!store.phone()) {
+    <div class="card no-wallet">
+      <p>Aucun portefeuille sélectionné.</p>
+      <a routerLink="/dashboard" class="btn btn-primary">Aller au tableau de bord</a>
+    </div>
+  } @else if (success()) {
+    <div class="card success-card">
+      <div class="success-icon">✓</div>
+      <h2>Transfert réussi !</h2>
+      <p>Votre nouveau solde&nbsp;: <strong>{{ store.balance() | xof }}</strong></p>
+      <button class="btn btn-primary" (click)="newTransfer()">Nouveau transfert</button>
+    </div>
+  } @else {
+    <div class="card">
+      <h2>Envoyer de l'argent</h2>
+      <p class="from-info">
+        Depuis&nbsp;: <strong>{{ store.phone() | phone }}</strong>
+        — Solde disponible&nbsp;: <strong class="accent">{{ store.balance() | xof }}</strong>
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="form-group">
+          <label for="toPhone">Numéro destinataire (9 chiffres)</label>
+          <input
+            id="toPhone"
+            formControlName="toPhone"
+            type="tel"
+            class="form-control"
+            placeholder="781234567"
+            maxlength="9"
+          />
+          @if (form.get('toPhone')?.invalid && form.get('toPhone')?.touched) {
+            <span class="form-error">9 chiffres requis</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="amount">Montant (XOF)</label>
+          <input
+            id="amount"
+            formControlName="amount"
+            type="number"
+            class="form-control"
+            placeholder="5000"
+            min="1"
+          />
+          @if (form.get('amount')?.invalid && form.get('amount')?.touched) {
+            <span class="form-error">Montant invalide</span>
+          }
+        </div>
+
+        <!-- Fee summary -->
+        @if ((form.get('amount')?.value ?? 0) > 0) {
+          <div class="fee-summary">
+            <div class="fee-row">
+              <span>Montant envoyé</span>
+              <span>{{ (form.get('amount')?.value ?? 0) | xof }}</span>
+            </div>
+            <div class="fee-row fee-row--highlight">
+              <span>Frais de retrait (1%, max 5 000)</span>
+              <span>{{ withdrawFee() | xof }}</span>
+            </div>
+            <div class="fee-row fee-row--total">
+              <span>Total débité</span>
+              <span>{{ totalDeducted() | xof }}</span>
+            </div>
+          </div>
+        }
+
+        <button
+          type="submit"
+          class="btn btn-primary btn-block"
+          [disabled]="form.invalid || loading()"
+        >
+          @if (loading()) { Envoi en cours… } @else { Transférer }
+        </button>
+      </form>
+    </div>
+  }
+
+  <app-loader [visible]="loading()" [overlay]="true" />
+</div>

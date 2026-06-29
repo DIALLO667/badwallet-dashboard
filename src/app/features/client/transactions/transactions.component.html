@@ -1,0 +1,82 @@
+<div class="transactions">
+  <div class="page-header">
+    <h1 class="page-title">Historique des transactions</h1>
+    @if (store.phone()) {
+      <button class="btn btn-ghost btn-sm" (click)="load()">↻ Actualiser</button>
+    }
+  </div>
+
+  @if (!store.phone()) {
+    <div class="card no-wallet">
+      <p>Aucun portefeuille sélectionné.</p>
+      <a routerLink="/dashboard" class="btn btn-primary">Aller au tableau de bord</a>
+    </div>
+  } @else {
+    <!-- Filter -->
+    <div class="card filter-bar">
+      <label for="typeFilter">Filtrer par type :</label>
+      <select id="typeFilter" class="form-control filter-select" [(ngModel)]="filterType" (ngModelChange)="filterType.set($event)">
+        <option value="">Tous</option>
+        <option value="DEPOSIT">Dépôt</option>
+        <option value="WITHDRAWAL">Retrait</option>
+        <option value="TRANSFER">Transfert</option>
+        <option value="BILL_PAYMENT">Facture</option>
+      </select>
+      <span class="filter-count">{{ filtered().length }} transaction(s)</span>
+    </div>
+
+    <app-loader [visible]="loading()" label="Chargement des transactions…" />
+
+    @if (!loading()) {
+      @if (filtered().length === 0) {
+        <div class="empty-state">
+          <span class="empty-state__icon">📭</span>
+          <p class="empty-state__title">Aucune transaction trouvée</p>
+          <p class="empty-state__desc">Votre historique apparaîtra ici après vos premières opérations.</p>
+        </div>
+      } @else {
+        <div class="card table-wrapper" style="padding: 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Contrepartie</th>
+                <th style="text-align: right">Montant</th>
+                <th style="text-align: right">Frais</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tx of filtered(); track tx.id) {
+                <tr>
+                  <td class="tx-date">
+                    {{ tx.timestamp | date:'dd/MM/yyyy' }}<br/>
+                    <span class="tx-time">{{ tx.timestamp | date:'HH:mm' }}</span>
+                  </td>
+                  <td>
+                    <span class="tx-type tx-type--{{ tx.type.toLowerCase() }}">
+                      {{ typeLabel(tx.type) }}
+                    </span>
+                  </td>
+                  <td class="tx-desc">{{ tx.description || '—' }}</td>
+                  <td class="tx-counter">{{ tx.counterparty || '—' }}</td>
+                  <td class="tx-amount" [class.tx-amount--credit]="isCredit(tx)" style="text-align: right">
+                    {{ isCredit(tx) ? '+' : '-' }}{{ tx.amount | xof }}
+                  </td>
+                  <td style="text-align: right; color: rgba(255,255,255,0.45)">
+                    {{ (tx.fee ?? 0) | xof }}
+                  </td>
+                  <td>
+                    <span class="badge {{ statusClass(tx.status) }}">{{ tx.status }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+</div>

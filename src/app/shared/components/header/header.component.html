@@ -1,0 +1,29 @@
+<header class="header">
+  <div class="header__brand">
+    <span class="header__logo">💼</span>
+    <span class="header__name">BadWallet</span>
+  </div>
+
+  <nav class="header__nav">
+    <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      Tableau de bord
+    </a>
+    <a routerLink="/transfer" routerLinkActive="active">Transfert</a>
+    <a routerLink="/bills" routerLinkActive="active">Factures</a>
+    <a routerLink="/transactions" routerLinkActive="active">Historique</a>
+    <a routerLink="/admin/wallets" routerLinkActive="active" class="link-admin">Admin</a>
+  </nav>
+
+  <div class="header__balance">
+    @if (store.phone()) {
+      <span class="balance-label">Solde en temps réel</span>
+      @if (store.loading()) {
+        <span class="balance-loading">…</span>
+      } @else {
+        <span class="balance-value">{{ store.balance() | xof }}</span>
+      }
+    } @else {
+      <span class="balance-hint">Aucun portefeuille</span>
+    }
+  </div>
+</header>
